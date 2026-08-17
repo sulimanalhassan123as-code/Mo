@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CaseTrace OSINT Console</title>
+<style>
+:root{--bg:#070a0c;--panel:#0c1115;--line:#20303a;--text:#d9e5e9;--muted:#78909c;--accent:#45e0a3;--warn:#f2c96b;--danger:#ff7272;--blue:#70b7ff}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 20% 0%,#10221d 0,#070a0c 38%);color:var(--text);font:13px/1.5 ui-monospace,SFMono-Regular,Consolas,monospace}
+header{padding:18px 22px;border-bottom:1px solid var(--line);background:#080d10e8;position:sticky;top:0;z-index:5;backdrop-filter:blur(8px)}
+.brand{font-size:18px;font-weight:700;color:var(--accent)}.sub{color:var(--muted);font-size:11px;margin-top:3px}
+.wrap{max-width:1180px;margin:auto;padding:18px}.grid{display:grid;grid-template-columns:330px 1fr;gap:16px}
+.panel{background:linear-gradient(180deg,#0d1418,#0a0f12);border:1px solid var(--line);border-radius:10px;padding:16px;box-shadow:0 12px 35px #0006}
+h2{font-size:13px;margin:0 0 12px;color:#b9cbd1;text-transform:uppercase;letter-spacing:.08em}
+label{display:block;color:var(--muted);font-size:11px;margin:12px 0 6px}input,textarea{width:100%;background:#05080a;border:1px solid #263944;color:var(--text);border-radius:6px;padding:10px;font:inherit;outline:none}textarea{min-height:90px;resize:vertical}
+button{width:100%;margin-top:12px;padding:10px;border:1px solid #2b7258;background:#0b241b;color:var(--accent);border-radius:6px;font:inherit;cursor:pointer}button:hover{background:#103527}
+button.secondary{background:#101820;color:var(--blue);border-color:#29465c}
+.status{display:flex;align-items:center;gap:8px;margin-bottom:12px}.dot{width:8px;height:8px;border-radius:50%;background:var(--accent);box-shadow:0 0 12px var(--accent)}
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:14px}.kpi{padding:10px;border:1px solid var(--line);border-radius:7px;background:#090e11}.kpi b{display:block;font-size:18px;color:#fff}.kpi span{font-size:10px;color:var(--muted)}
+.stages{display:grid;grid-template-columns:repeat(5,1fr);gap:7px;margin-bottom:14px}.stage{padding:9px;border:1px solid var(--line);border-radius:7px;color:var(--muted);font-size:10px}.stage.active{border-color:#32785e;color:var(--accent)}.stage.done{color:#b6d6c7}
+.terminal{height:360px;overflow:auto;background:#030506;border:1px solid #1b292f;border-radius:7px;padding:13px;white-space:pre-wrap}.line{margin:2px 0}.ok{color:var(--accent)}.info{color:var(--blue)}.warn{color:var(--warn)}.err{color:var(--danger)}.muted{color:var(--muted)}
+.progress{height:5px;background:#111b20;border-radius:20px;overflow:hidden;margin:10px 0}.bar{height:100%;width:0;background:var(--accent);transition:width .35s}
+table{width:100%;border-collapse:collapse}td{padding:8px;border-bottom:1px solid #17242b;vertical-align:top}td:first-child{width:32%;color:var(--muted)}
+.badge{display:inline-block;padding:2px 7px;border-radius:20px;border:1px solid #315143;color:#9dd9bb;font-size:10px}.notice{padding:10px;border-left:3px solid var(--warn);background:#17140b;color:#cbbf98;margin-top:12px}
+.footer{color:#51646c;font-size:10px;margin-top:12px;text-align:center}
+@media(max-width:850px){.grid{grid-template-columns:1fr}.kpis{grid-template-columns:repeat(2,1fr)}.stages{grid-template-columns:1fr 1fr}}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">CASETRACE // OSINT INVESTIGATION CONSOLE</div>
+  <div class="sub">Public-source correlation • evidence ledger • reproducible investigation record</div>
+</header>
+
+<div class="wrap">
+<div class="grid">
+<aside>
+  <section class="panel">
+    <h2>Case intake</h2>
+    <label>CASE ID</label><input id="caseId" placeholder="CASE-2026-001">
+    <label>TARGET IDENTIFIER</label><input id="target" placeholder="+91XXXXXXXXXX">
+    <label>INVESTIGATOR NOTE</label><textarea id="note" placeholder="Record the purpose/scope supplied by the client."></textarea>
+    <button onclick="run()">START FIVE-STAGE ASSESSMENT</button>
+    <button class="secondary" onclick="exportReport()">EXPORT CASE REPORT</button>
+  </section>
+  <section class="panel" style="margin-top:16px">
+    <h2>Evidence discipline</h2>
+    <div class="notice">This console does not claim access to private accounts, carrier records, device storage, or encrypted chats. Findings are limited to what can actually be verified.</div>
+  </section>
+</aside>
+
+<main>
+<section class="panel">
+  <div class="status"><span class="dot"></span><span id="state">READY</span><span class="badge" id="caseBadge">NO CASE</span></div>
+  <div class="kpis">
+    <div class="kpi"><b id="k1">0</b><span>STAGES COMPLETE</span></div>
+    <div class="kpi"><b id="k2">0</b><span>PUBLIC PIVOTS</span></div>
+    <div class="kpi"><b id="k3">0</b><span>LIMITATIONS</span></div>
+    <div class="kpi"><b id="k4">0</b><span>EVIDENCE ITEMS</span></div>
+  </div>
+  <div class="stages">
+    <div class="stage" id="s1">01 TARGET INTAKE</div>
+    <div class="stage" id="s2">02 METADATA</div>
+    <div class="stage" id="s3">03 OSINT PIVOTS</div>
+    <div class="stage" id="s4">04 EVIDENCE LOG</div>
+    <div class="stage" id="s5">05 REPORT</div>
+  </div>
+  <div class="progress"><div class="bar" id="bar"></div></div>
+  <div class="terminal" id="terminal"><div class="line muted">[READY] CaseTrace initialized.</div><div class="line muted">[READY] Enter a target and start an assessment.</div></div>
+</section>
+
+<section class="panel" style="margin-top:16px">
+<h2>Assessment record</h2>
+<table>
+<tr><td>Case ID</td><td id="rCase">—</td></tr>
+<tr><td>Target</td><td id="rTarget">—</td></tr>
+<tr><td>Normalized identifier</td><td id="rNorm">—</td></tr>
+<tr><td>Calling-code metadata</td><td id="rCountry">—</td></tr>
+<tr><td>Public-search pivots</td><td id="rPivots">—</td></tr>
+<tr><td>Private data</td><td>Not accessible through this public OSINT console.</td></tr>
+<tr><td>Assessment status</td><td id="rStatus">Not started</td></tr>
+</table>
+</section>
+</main>
+</div>
+<div class="footer">CaseTrace records observations; it does not manufacture forensic results.</div>
+</div>
+
+<script>
+const $=id=>document.getElementById(id), sleep=ms=>new Promise(r=>setTimeout(r,ms));
+let record={caseId:"",target:"",norm:"",country:"",pivots:[],limitations:3,items:0,started:"",finished:"",status:"Not started"};
+
+function log(t,c=""){let d=document.createElement("div");d.className="line "+c;d.textContent=t;$("terminal").appendChild(d);$("terminal").scrollTop=$("terminal").scrollHeight}
+function normalize(v){return v.trim().replace(/[^\d+]/g,"")}
+function country(n){
+ if(n.startsWith("+91"))return"India (+91)";
+ if(n.startsWith("+233"))return"Ghana (+233)";
+ if(n.startsWith("+44"))return"United Kingdom (+44)";
+ if(n.startsWith("+1"))return"North America (+1)";
+ if(n.startsWith("+27"))return"South Africa (+27)";
+ if(n.startsWith("+971"))return"United Arab Emirates (+971)";
+ return"Unknown / requires independent verification";
+}
+function setStage(n,state="active"){for(let i=1;i<=5;i++)$("s"+i).className="stage "+(i<n?"done":i===n?state:"")}
+function kpis(done){$("k1").textContent=done;$("k2").textContent=record.pivots.length;$("k3").textContent=record.limitations;$("k4").textContent=record.items}
+async function run(){
+ const raw=$("target").value, norm=normalize(raw);
+ if(!norm){alert("Enter a target identifier.");return}
+ record={caseId:$("caseId").value.trim()||"CASE-"+Date.now(),target:raw,norm,country:country(norm),pivots:[],limitations:3,items:1,started:new Date().toISOString(),finished:"",status:"Running"};
+ $("caseBadge").textContent=record.caseId;$("state").textContent="RUNNING";$("terminal").innerHTML="";
+ log("[INIT] CaseTrace assessment started.","info");await sleep(350);
+
+ setStage(1);$("bar").style.width="10%";log("[01] TARGET INTAKE","info");await sleep(350);
+ log("[OK] Raw target captured.");log("[OK] Normalized identifier: "+norm,"ok");record.items++;
+ $("rCase").textContent=record.caseId;$("rTarget").textContent=raw;$("rNorm").textContent=norm;kpis(1);
+
+ setStage(2);$("bar").style.width="30%";log("[02] METADATA ANALYSIS","info");await sleep(450);
+ log("[CHECK] Evaluating basic numbering structure...");
+ await sleep(450);
+ let digits=norm.replace(/\D/g,"");
+ log(digits.length>=7?"[OK] Basic structure appears valid.":"[WARN] Identifier may be incomplete.",digits.length>=7?"ok":"warn");
+ log("[INFO] Calling-code metadata: "+record.country,"info");
+ $("rCountry").textContent=record.country;kpis(2);
+
+ setStage(3);$("bar").style.width="52%";log("[03] PUBLIC OSINT PIVOTS","info");await sleep(400);
+ const q=encodeURIComponent(norm);
+ record.pivots=[
+   {label:"Exact-number web search",url:"https://www.google.com/search?q=%22"+q+"%22"},
+   {label:"Bing exact-number search",url:"https://www.bing.com/search?q=%22"+q+"%22"},
+   {label:"Google News search",url:"https://news.google.com/search?q=%22"+q+"%22"}
+ ];
+ record.pivots.forEach(p=>log("[PIVOT] "+p.label+" prepared.","ok"));
+ log("[NOTE] Search links require manual review; results are not asserted as findings.","warn");
+ record.items+=record.pivots.length;kpis(3);
+
+ setStage(4);$("bar").style.width="76%";log("[04] EVIDENCE & LIMITATIONS","info");await sleep(450);
+ log("[LOG] Timestamp recorded: "+new Date().toISOString(),"ok");
+ log("[LIMIT] Private WhatsApp/Instagram content is not publicly extracted.","warn");
+ log("[LIMIT] Device gallery, contacts, GPS and call-detail records require authorized access.","warn");
+ log("[LIMIT] Subscriber identity is not inferred from a number alone.","warn");
+ kpis(4);
+
+ setStage(5);$("bar").style.width="100%";log("[05] REPORT ASSEMBLY","info");await sleep(500);
+ record.finished=new Date().toISOString();record.status="Completed — public-source assessment only";
+ $("rPivots").innerHTML=record.pivots.map(p=>`<a href="${p.url}" target="_blank" rel="noopener" style="color:#70b7ff">${p.label}</a>`).join("<br>");
+ $("rStatus").textContent=record.status;$("state").textContent="COMPLETE";kpis(5);
+ log("[COMPLETE] Assessment record assembled.","ok");
+ log("[SAFEGUARD] No private-account or device data was fabricated or claimed.","ok");
+}
+
+function exportReport(){
+ if(!record.caseId){alert("Run an assessment first.");return}
+ const report={
+  case_id:record.caseId,target:record.target,normalized:record.norm,
+  metadata:{calling_code_region:record.country},
+  public_search_pivots:record.pivots,
+  limitations:[
+   "Private WhatsApp/Instagram messages were not accessed.",
+   "Device gallery, contacts, GPS and carrier call-detail records were not accessed.",
+   "Subscriber identity was not inferred from the identifier alone."
+  ],
+  investigator_note:$("note").value,
+  started:record.started,finished:record.finished,status:record.status
+ };
+ const blob=new Blob([JSON.stringify(report,null,2)],{type:"application/json"});
+ const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=record.caseId+".json";a.click();URL.revokeObjectURL(a.href);
+}
+</script>
+</body>
+</html>
